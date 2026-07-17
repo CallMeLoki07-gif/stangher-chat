@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Stranger Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- LOADER STYLES --- */
+        #loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.7); z-index: 9999; justify-content: center; align-items: center; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #800080; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f9fbfd; margin: 0; padding: 15px; padding-bottom: 85px; }
+        .header { display: flex; justify-content: center; align-items: center; background-color: #ffffff; padding: 15px 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 25px; max-width: 800px; margin-left: auto; margin-right: auto; }
+        .header-title { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .header-logo { height: 34px; width: auto; object-fit: contain; }
+        .header h1 { color: #800080; margin: 0; font-size: 22px; }
+        
+        .profile-container { background-color: #ffffff; max-width: 500px; margin: 0 auto; padding: 25px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); text-align: center; }
+        
+        /* --- PROFILE PICTURE STYLES --- */
+        .avatar-display { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 3px solid #800080; margin-bottom: 10px; background-color: #f0f0f0; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .change-avatar-btn { background: none; border: 1px solid #800080; color: #800080; padding: 6px 18px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 15px; transition: 0.2s; }
+        .change-avatar-btn:hover { background: #800080; color: white; }
+        
+        .profile-header h2 { margin: 0; color: #333; font-size: 20px; }
+        .profile-email { color: #777; font-size: 14px; margin-top: 5px; }
+        .profile-info { font-size: 16px; font-weight: 500; margin-top: 5px; }
+        .gender-male { color: #007bff; } 
+        .gender-female { color: #e83e8c; } 
+        
+        /* --- ACTION BUTTONS --- */
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: opacity 0.2s; margin-top: 12px; box-sizing: border-box; }
+        .btn:hover { opacity: 0.9; }
+        .btn-password { background-color: #800080; color: white; }
+        .btn-logout { background-color: #dc3545; color: white; }
+
+        .info-section { margin-top: 25px; padding-top: 20px; border-top: 1px solid #eee; color: #555; font-size: 14px; text-align: left; }
+        .info-section h3 { font-size: 16px; color: #333; margin-bottom: 8px; }
+        .info-section p { margin: 5px 0; }
+        .version-text { text-align: center; font-size: 12px; color: #999; margin-top: 20px; }
+
+        /* --- BOTTOM NAVIGATION --- */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background-color: #ffffff; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); display: flex; justify-content: space-around; padding: 12px 0; z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #6c757d; cursor: pointer; font-size: 11px; font-weight: 500; gap: 5px; transition: color 0.3s; background: none; border: none; width: 100%; }
+        .nav-item i { font-size: 20px; }
+        .nav-item:hover, .nav-item.active { color: #800080; }
+
+        /* --- CUSTOM PASSWORD MODAL STYLES --- */
+        #password-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; }
+        .modal-box { background: white; padding: 25px; border-radius: 15px; width: 85%; max-width: 350px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal-box h3 { margin-top: 0; color: #800080; margin-bottom: 20px; font-size: 20px; }
+        .modal-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; box-sizing: border-box; transition: border 0.3s; font-family: inherit; }
+        .modal-input:focus { outline: none; border-color: #800080; }
+        .modal-buttons { display: flex; gap: 10px; margin-top: 5px; }
+        .modal-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .modal-btn-cancel { background: #e0e0e0; color: #333; }
+        .modal-btn-cancel:hover { background: #d0d0d0; }
+        .modal-btn-save { background: #800080; color: white; }
+        .modal-btn-save:hover { background: #600060; }
+
+        /* --- CUSTOM ALERT MODAL STYLES --- */
+        #alert-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 3000; justify-content: center; align-items: center; }
+        .alert-box { background: white; padding: 25px; border-radius: 15px; width: 80%; max-width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .alert-box p { color: #333; font-size: 16px; margin-bottom: 20px; margin-top: 0; line-height: 1.5; font-weight: 500; }
+        .alert-btn { width: 100%; padding: 12px; background: #800080; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .alert-btn:hover { background: #600060; }
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay"><div class="spinner"></div></div>
+
+    <div id="alert-modal">
+        <div class="alert-box">
+            <p id="alert-message"></p>
+            <button class="alert-btn" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+
+    <div id="password-modal">
+        <div class="modal-box">
+            <h3>Change Password</h3>
+            <input type="password" id="new-pwd" class="modal-input" placeholder="New Password (min 6 chars)">
+            <input type="password" id="confirm-pwd" class="modal-input" placeholder="Confirm Password">
+            
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-cancel" onclick="closePasswordModal()">Cancel</button>
+                <button class="modal-btn modal-btn-save" onclick="submitNewPassword()">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="header-title">
+            <img src="image_001.png" alt="Chat Logo" class="header-logo">
+            <h1>Stranger Chat</h1>
+        </div>
+    </div>
+
+    <div class="profile-container">
+        <div class="profile-header">
+            <img id="display-avatar" src="https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png" alt="Profile Picture" class="avatar-display">
+            <br>
+            <input type="file" id="image-upload" accept="image/*" style="display: none;">
+            <button class="change-avatar-btn" onclick="document.getElementById('image-upload').click()">Upload Picture</button>
+            
+            <h2 id="display-name">Loading...</h2>
+            <div class="profile-email" id="display-email"></div>
+            <div id="display-age" class="profile-info"></div>
+            <div id="display-gender" class="profile-info"></div>
+        </div>
+
+        <button class="btn btn-password" onclick="openPasswordModal()"><i class="fas fa-key"></i> Change Password</button>
+        <button class="btn btn-logout" onclick="logoutUser()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+
+        <div class="info-section">
+            <h3>Terms and Conditions</h3>
+            <p>By using this service, you agree to our community guidelines. Please be respectful and keep conversations safe.</p>
+            <h3 style="margin-top: 15px;">Customer Care</h3>
+            <p><i class="fab fa-instagram"></i> Instagram: call_me_loki.2008</p>
+            <p><i class="fas fa-envelope"></i> Email: humanpurification07@gmail.com</p>
+        </div>
+        <div class="version-text">Stranger Chat Version 1.0.0</div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item" onclick="navigate('./chat.html')">
+            <i class="fas fa-users"></i><span>Users</span>
+        </div>
+        <div class="nav-item" onclick="navigate('./messages.html')">
+            <i class="fas fa-comment-dots"></i><span>Messages</span>
+        </div>
+        <div class="nav-item active" onclick="navigate('./profile.html')">
+            <i class="fas fa-user"></i><span>Profile</span>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut, updatePassword } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+        import { getDatabase, ref as dbRef, set, update, onDisconnect, get } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+        window.showLoader = () => { document.getElementById("loading-overlay").style.display = "flex"; };
+        window.hideLoader = () => { document.getElementById("loading-overlay").style.display = "none"; };
+        window.navigate = (url) => { showLoader(); window.location.href = url; };
+
+        // --- CUSTOM ALERT LOGIC ---
+        window.customAlert = function(message) {
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('alert-modal').style.display = 'flex';
+        };
+
+        window.closeCustomAlert = function() {
+            document.getElementById('alert-modal').style.display = 'none';
+        };
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKx_Xkpukleg0nbWt9CJwI9YUusdAGax0",
+            authDomain: "stranger-chat-65c2d.firebaseapp.com",
+            databaseURL: "https://stranger-chat-65c2d-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "stranger-chat-65c2d",
+            storageBucket: "stranger-chat-65c2d.firebasestorage.app",
+            messagingSenderId: "1015079019633",
+            appId: "1:1015079019633:web:c6ffc6e58f3739a1fa67d0",
+            measurementId: "G-2ZM7HS5QGZ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('display-email').innerText = user.email;
+                
+                const userRef = dbRef(db, 'users/' + user.uid);
+                get(userRef).then((snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.val();
+                        document.getElementById('display-name').innerText = data.name || user.displayName || "User";
+                        
+                        if (data.age) document.getElementById('display-age').innerText = "Age: " + data.age;
+                        if (data.gender) {
+                            const genderEl = document.getElementById('display-gender');
+                            genderEl.innerText = "Gender: " + data.gender;
+                            genderEl.className = 'profile-info ' + (data.gender.toLowerCase() === 'male' ? 'gender-male' : 'gender-female');
+                        }
+                        if (data.avatar) {
+                            document.getElementById('display-avatar').src = data.avatar;
+                        }
+                    }
+                });
+                
+                const userStatusRef = dbRef(db, '/users/' + user.uid + '/status');
+                onDisconnect(userStatusRef).set('offline');
+                set(userStatusRef, 'online');
+            } else {
+                window.location.href = "./index.html"; 
+            }
+        });
+
+        // --- CUSTOM MODAL PASSWORD LOGIC ---
+        window.openPasswordModal = function() {
+            document.getElementById('new-pwd').value = '';
+            document.getElementById('confirm-pwd').value = '';
+            document.getElementById('password-modal').style.display = 'flex';
+        };
+
+        window.closePasswordModal = function() {
+            document.getElementById('password-modal').style.display = 'none';
+        };
+
+        window.submitNewPassword = function() {
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const newPwd = document.getElementById('new-pwd').value.trim();
+            const confirmPwd = document.getElementById('confirm-pwd').value.trim();
+            
+            if (newPwd.length < 6) {
+                customAlert("Password must be at least 6 characters long!");
+                return;
+            }
+
+            if (newPwd !== confirmPwd) {
+                customAlert("Passwords do not match! Please try again.");
+                return;
+            }
+
+            showLoader();
+            
+            updatePassword(user, newPwd).then(() => {
+                hideLoader();
+                closePasswordModal();
+                customAlert("Password changed successfully!");
+            }).catch((error) => {
+                hideLoader();
+                console.error("Password update error:", error);
+                
+                if (error.code === 'auth/requires-recent-login') {
+                    customAlert("For security reasons, you must log out and log back in before changing your password.");
+                    closePasswordModal();
+                } else {
+                    customAlert("Failed to update password: " + error.message);
+                }
+            });
+        };
+
+        // --- CONVERT IMAGE TO BASE64 STRING AND SAVE ---
+        document.getElementById('image-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (file.size > 1.2 * 1024 * 1024) {
+                customAlert("Please choose a smaller image (under 1MB).");
+                return;
+            }
+
+            const user = auth.currentUser;
+            if (!user) return;
+
+            showLoader();
+
+            const reader = new FileReader();
+            reader.onloadend = async function() {
+                const base64String = reader.result;
+                try {
+                    await update(dbRef(db, 'users/' + user.uid), { avatar: base64String });
+                    document.getElementById('display-avatar').src = base64String;
+                } catch (error) {
+                    console.error("Database save failed:", error);
+                    customAlert("Failed to save picture.");
+                } finally {
+                    hideLoader();
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        window.logoutUser = function() {
+            const user = auth.currentUser;
+            if (user) {
+                showLoader();
+                set(dbRef(db, '/users/' + user.uid + '/status'), 'offline').then(() => {
+                    signOut(auth).then(() => { window.location.href = "./index.html"; });
+                });
+            }
+        };
+    </script>
+</body>
+</html>

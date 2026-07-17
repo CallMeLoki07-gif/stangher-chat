@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication Forms</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f9fbfd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        /* --- LOADER STYLES --- */
+        #loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #800080;
+            border-radius: 50%;
+            width: 30px; height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .form-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            width: 350px;
+            border: 1px solid #eef2f6;
+        }
+        
+        .app-title-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            gap: 12px; 
+        }
+        .app-logo {
+            width: 45px; 
+            height: 45px;
+            object-fit: contain;
+            display: inline-block;
+        }
+        .app-title {
+            font-size: 26px;
+            font-weight: bold;
+            color: #800080; 
+            margin: 0;
+            line-height: 45px; 
+        }
+
+        .form-section {
+            display: none; 
+        }
+        .form-section.active {
+            display: block; 
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 22px;
+        }
+        .form-group {
+            margin-bottom: 18px; 
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #666;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #800080; 
+            box-shadow: 0 0 5px rgba(128, 0, 128, 0.2);
+        }
+        
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .password-wrapper input {
+            padding-right: 70px;
+        }
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: #800080; 
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 0;
+        }
+        .toggle-password:hover {
+            text-decoration: underline;
+        }
+
+        button.submit-btn {
+            width: 100%;
+            padding: 14px;
+            background-color: #800080; 
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 17px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        button.submit-btn:hover {
+            background-color: #660066; 
+        }
+
+        /* --- GOOGLE BUTTON STYLES --- */
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 20px 0;
+            color: #aaa;
+            font-size: 14px;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #eee;
+        }
+        .divider:not(:empty)::before { margin-right: .5em; }
+        .divider:not(:empty)::after { margin-left: .5em; }
+
+        .google-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #ffffff;
+            border: 1px solid #dcdfe6;
+            color: #555;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+        .google-btn:hover {
+            background-color: #f7f9fa;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .google-btn img {
+            width: 18px;
+            height: 18px;
+        }
+
+        .toggle-links {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 15px;
+        }
+        .toggle-links a {
+            color: #800080; 
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .toggle-links a:hover {
+            text-decoration: underline;
+        }
+
+        .age-warning {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 13px;
+            color: #d9534f; 
+            font-weight: bold;
+            border-top: 1px solid #eef2f6;
+            padding-top: 15px;
+        }
+
+        /* CUSTOM POPUP MODAL STYLES */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-box {
+            background-color: #ffffff;
+            padding: 24px;
+            border-radius: 10px;
+            width: 310px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            text-align: left;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333333;
+            margin-top: 0;
+            margin-bottom: 12px;
+        }
+        .modal-message {
+            font-size: 15px;
+            color: #555555;
+            line-height: 1.4;
+            margin-bottom: 20px;
+            word-wrap: break-word;
+        }
+        .modal-btn-container {
+            text-align: right;
+        }
+        .modal-close-btn {
+            background: none;
+            border: none;
+            color: #800080;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 5px 10px;
+        }
+        .modal-close-btn:hover {
+            text-decoration: underline;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading-overlay">
+    <div class="spinner"></div>
+</div>
+
+<div class="form-container">
+    
+    <div class="app-title-container">
+        <img src="image_001.png" alt="Stranger Chat Logo" class="app-logo">
+        <p class="app-title">Stranger Chat</p>
+    </div>
+    
+    <div id="login-form" class="form-section active">
+        <h2>Login</h2>
+        <form id="form-login">
+            <div class="form-group">
+                <label for="login-email">Email Address</label>
+                <input type="email" id="login-email" name="email" required>
+            </div>
+            <div class="form-group">
+                <label for="login-password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="login-password" name="password" required>
+                    <button type="button" class="toggle-password" onclick="togglePasswordVisibility('login-password', this)">Show</button>
+                </div>
+            </div>
+            <button type="submit" class="submit-btn">Log In</button>
+        </form>
+
+        <div class="divider">or</div>
+        <button class="google-btn btn-google-auth">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google logo"> Sign in with Google
+        </button>
+
+        <div class="toggle-links">
+            <a onclick="toggleForm('forgot-password-form')">Forgot Password?</a><br><br>
+            Don't have an account? <a onclick="toggleForm('signup-form')">Sign Up</a>
+        </div>
+    </div>
+
+    <div id="signup-form" class="form-section">
+        <h2>Sign Up</h2>
+        <form id="form-signup">
+            <div class="form-group">
+                <label for="signup-email">Email Address</label>
+                <input type="email" id="signup-email" name="email" required>
+            </div>
+            <div class="form-group">
+                <label for="signup-password">Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="signup-password" name="password" required>
+                    <button type="button" class="toggle-password" onclick="togglePasswordVisibility('signup-password', this)">Show</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="signup-confirm-password">Confirm Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="signup-confirm-password" name="confirm-password" required>
+                    <button type="button" class="toggle-password" onclick="togglePasswordVisibility('signup-confirm-password', this)">Show</button>
+                </div>
+            </div>
+            <button type="submit" class="submit-btn">Create Account</button>
+        </form>
+
+        <div class="divider">or</div>
+        <button class="google-btn btn-google-auth">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google logo"> Sign up with Google
+        </button>
+
+        <div class="toggle-links">
+            Already have an account? <a onclick="toggleForm('login-form')">Log In</a>
+        </div>
+    </div>
+
+    <div id="forgot-password-form" class="form-section">
+        <h2>Reset Password</h2>
+        <form id="form-reset">
+            <div class="form-group">
+                <label for="reset-email">Enter your Email Address</label>
+                <input type="email" id="reset-email" name="email" required>
+            </div>
+            <button type="submit" class="submit-btn">Send Reset Link</button>
+        </form>
+        <div class="toggle-links">
+            Remembered your password? <a onclick="toggleForm('login-form')">Log In</a>
+        </div>
+    </div>
+
+    <div class="age-warning">
+        Note : you must be 18 or 18+ Only
+    </div>
+
+</div>
+
+<div id="custom-alert" class="modal-overlay">
+    <div class="modal-box">
+        <div id="modal-title" class="modal-title">Notification</div>
+        <div id="modal-message" class="modal-message">Message text goes here...</div>
+        <div class="modal-btn-container">
+            <button class="modal-close-btn" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let postAlertCallback = null;
+
+    function showLoader() { document.getElementById("loading-overlay").style.display = "flex"; }
+    function hideLoader() { document.getElementById("loading-overlay").style.display = "none"; }
+
+    function toggleForm(formId) {
+        var forms = document.querySelectorAll('.form-section');
+        forms.forEach(function(form) {
+            form.classList.remove('active');
+        });
+        document.getElementById(formId).classList.add('active');
+    }
+
+    function togglePasswordVisibility(inputId, button) {
+        var passwordInput = document.getElementById(inputId);
+        if (passwordInput.type === "password") {
+            passwordInput.type = "text";
+            button.textContent = "Hide";
+        } else {
+            passwordInput.type = "password";
+            button.textContent = "Show";
+        }
+    }
+
+    function showCustomAlert(title, message, callback = null) {
+        document.getElementById("modal-title").textContent = title;
+        document.getElementById("modal-message").textContent = message;
+        
+        if (title.toLowerCase().includes("error") || title.toLowerCase().includes("failed")) {
+            document.getElementById("modal-title").style.color = "#d9534f"; 
+        } else {
+            document.getElementById("modal-title").style.color = "#800080"; 
+        }
+        
+        postAlertCallback = callback;
+        document.getElementById("custom-alert").style.display = "flex";
+    }
+
+    function closeCustomAlert() {
+        document.getElementById("custom-alert").style.display = "none";
+        if (postAlertCallback) {
+            postAlertCallback();
+            postAlertCallback = null;
+        }
+    }
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-analytics.js";
+  import { 
+      getAuth, 
+      createUserWithEmailAndPassword, 
+      signInWithEmailAndPassword, 
+      sendPasswordResetEmail,
+      GoogleAuthProvider,
+      signInWithRedirect,
+      getRedirectResult,
+      onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCKx_Xkpukleg0nbWt9CJwI9YUusdAGax0",
+    authDomain: "stranger-chat-65c2d.firebaseapp.com",
+    databaseURL: "https://stranger-chat-65c2d-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "stranger-chat-65c2d",
+    storageBucket: "stranger-chat-65c2d.firebasestorage.app",
+    messagingSenderId: "1015079019633",
+    appId: "1:1015079019633:web:c6ffc6e58f3739a1fa67d0",
+    measurementId: "G-2ZM7HS5QGZ"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+  const auth = getAuth(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  // --- MODIFIED ROUTING LOGIC ---
+  function handleSuccessfulLogin() {
+      hideLoader();
+      localStorage.setItem("hasLoggedInBefore", "true");
+      window.location.replace("./home.html"); // Force route to home.html always
+  }
+
+  // Show loader on page unload/navigate
+  window.addEventListener('beforeunload', () => { showLoader(); });
+
+  getRedirectResult(auth)
+      .then((result) => {
+          if (result) {
+              handleSuccessfulLogin();
+          }
+      })
+      .catch((error) => {
+          hideLoader();
+          const friendlyMessage = getFriendlyErrorMessage(error.code);
+          showCustomAlert("Authentication Failed", friendlyMessage);
+      });
+
+  function getFriendlyErrorMessage(errorCode) {
+      switch (errorCode) {
+          case 'auth/invalid-credential': return "Invalid email or password.";
+          case 'auth/user-not-found': return "No account found.";
+          case 'auth/wrong-password': return "Incorrect password.";
+          case 'auth/email-already-in-use': return "Email already in use.";
+          case 'auth/weak-password': return "Password too weak.";
+          case 'auth/invalid-email': return "Invalid email.";
+          case 'auth/too-many-requests': return "Too many attempts.";
+          case 'auth/network-request-failed': return "Network error.";
+          case 'auth/popup-closed-by-user': return "Sign-in cancelled.";
+          default: return "An error occurred.";
+      }
+  }
+
+  document.querySelectorAll(".btn-google-auth").forEach(button => {
+      button.addEventListener("click", () => {
+          showLoader();
+          signInWithRedirect(auth, googleProvider);
+      });
+  });
+
+  document.getElementById("form-signup").addEventListener("submit", (e) => {
+      e.preventDefault(); 
+      const email = document.getElementById("signup-email").value;
+      const password = document.getElementById("signup-password").value;
+      const confirmPassword = document.getElementById("signup-confirm-password").value;
+
+      if (password !== confirmPassword) {
+          showCustomAlert("Error", "Passwords do not match.");
+          return; 
+      }
+
+      showLoader();
+      createUserWithEmailAndPassword(auth, email, password)
+          .then(() => {
+              hideLoader();
+              showCustomAlert("Success", "Account created!", () => {
+                  document.getElementById("form-signup").reset();
+                  toggleForm('login-form');
+              });
+          })
+          .catch((error) => {
+              hideLoader();
+              showCustomAlert("Error", getFriendlyErrorMessage(error.code));
+          });
+  });
+
+  document.getElementById("form-login").addEventListener("submit", (e) => {
+      e.preventDefault();
+      showLoader();
+      const email = document.getElementById("login-email").value;
+      const password = document.getElementById("login-password").value;
+
+      signInWithEmailAndPassword(auth, email, password)
+          .then(() => { 
+              handleSuccessfulLogin(); 
+          })
+          .catch((error) => {
+              hideLoader();
+              showCustomAlert("Login Failed", getFriendlyErrorMessage(error.code));
+          });
+  });
+
+  document.getElementById("form-reset").addEventListener("submit", (e) => {
+      e.preventDefault();
+      showLoader();
+      
+      const emailVal = document.getElementById("reset-email").value.trim();
+
+      sendPasswordResetEmail(auth, emailVal)
+          .then(() => {
+              hideLoader();
+              showCustomAlert("Success", "Reset link sent successfully!", () => {
+                  document.getElementById("form-reset").reset();
+                  toggleForm('login-form');
+              });
+          })
+          .catch((error) => {
+              hideLoader();
+              console.error("Firebase Reset Error:", error.code, error.message);
+              showCustomAlert("Error", getFriendlyErrorMessage(error.code) + ` (${error.code})`);
+          });
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - Stranger Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- LOADER STYLES --- */
+        #loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #800080;
+            border-radius: 50%;
+            width: 30px; height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f9fbfd;
+            margin: 0;
+            padding: 15px;
+            padding-bottom: 80px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #ffffff;
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            margin-bottom: 25px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header-logo {
+            height: 34px; 
+            width: auto; 
+            object-fit: contain; 
+        }
+
+        .header h1 {
+            color: #800080;
+            margin: 0;
+            font-size: 22px;
+        }
+
+        .users-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .user-card {
+            background-color: #ffffff;
+            padding: 18px 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            text-align: center;
+            position: relative;
+            background-clip: padding-box;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .user-card.male { border-color: #007bff; }
+        .user-card.female { border-color: #ff69b4; }
+
+        .card-label {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 10px;
+            background-color: #800080;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        .ai-badge {
+            background-color: #00ffff;
+            color: #000;
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+
+        .user-name { font-size: 17px; font-weight: bold; color: #222; margin: 0 0 4px 0; }
+        .user-details { font-size: 13px; color: #777; margin-bottom: 12px; }
+
+        .status-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .online .status-dot { background-color: #28a745; }
+        .online .status-text { color: #28a745; }
+        .offline .status-dot { background-color: #6c757d; }
+        .offline .status-text { color: #6c757d; }
+
+        .chat-btn {
+            background-color: #800080;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background-color 0.2s;
+            margin-top: auto;
+        }
+
+        .chat-btn:hover { background-color: #660066; }
+
+        .my-profile-indicator {
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #28a745;
+            margin-top: auto;
+            border: 1px dashed #28a745;
+            border-radius: 8px;
+            background-color: #f0fdf4;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #ffffff;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #6c757d;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 500;
+            gap: 5px;
+            transition: color 0.3s;
+        }
+
+        .nav-item i { font-size: 20px; }
+        .nav-item:hover, .nav-item.active { color: #800080; }
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="header">
+        <div class="header-title">
+            <img src="image_001.png" alt="Chat Logo" class="header-logo">
+            <h1>Stranger Chat</h1>
+        </div>
+    </div>
+
+    <div id="users-grid" class="users-grid"></div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="window.location.href='./chat.html'">
+            <i class="fas fa-users"></i>
+            <span>Users</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='./messages.html'">
+            <i class="fas fa-comment-dots"></i>
+            <span>Messages</span>
+        </div>
+        <div class="nav-item" onclick="window.location.href='./profile.html'">
+            <i class="fas fa-user"></i>
+            <span>Profile</span>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+        import { getDatabase, ref, set, onDisconnect, get, child } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+        window.showLoader = () => { document.getElementById("loading-overlay").style.display = "flex"; };
+        window.hideLoader = () => { document.getElementById("loading-overlay").style.display = "none"; };
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCKx_Xkpukleg0nbWt9CJwI9YUusdAGax0",
+            authDomain: "stranger-chat-65c2d.firebaseapp.com",
+            databaseURL: "https://stranger-chat-65c2d-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "stranger-chat-65c2d",
+            storageBucket: "stranger-chat-65c2d.firebasestorage.app",
+            messagingSenderId: "1015079019633",
+            appId: "1:1015079019633:web:c6ffc6e58f3739a1fa67d0",
+            measurementId: "G-2ZM7HS5QGZ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        window.addEventListener('beforeunload', () => showLoader());
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const userStatusRef = ref(db, '/users/' + user.uid + '/status');
+                onDisconnect(userStatusRef).set('offline');
+                set(userStatusRef, 'online');
+                loadUsers(user);
+            } else {
+                window.location.href = "./index.html"; 
+            }
+        });
+
+        async function loadUsers(currentUser) {
+            const usersGrid = document.getElementById('users-grid');
+            usersGrid.innerHTML = '';
+
+            // --- FETCH & DISPLAY CURRENT USER DETAILS ---
+            let myName = currentUser.displayName || "Me";
+            let myGender = "Male"; 
+            let myAge = "N/A";
+            
+            try {
+                const snapshot = await get(child(ref(db), `users/${currentUser.uid}`));
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    myName = data.name || myName;
+                    myGender = data.gender || myGender;
+                    myAge = data.age || myAge;
+                }
+            } catch (error) {
+                console.error("Error fetching user data:", error);
+            }
+
+            // Create current user card (without chat button)
+            const myCard = document.createElement('div');
+            myCard.className = `user-card ${myGender.toLowerCase()}`;
+            myCard.innerHTML = `
+                <span class="card-label" style="background-color: #28a745;">You</span>
+                <div class="user-name">${myName}</div>
+                <div class="user-details">Age: ${myAge}</div>
+                <div class="user-details" style="font-style: italic; font-size: 12px; margin-top: 5px;">This is your profile</div>
+                <div class="status-container online">
+                    <div class="status-dot"></div>
+                    <span class="status-text">Online</span>
+                </div>
+                <div class="my-profile-indicator">Your Profile</div>
+            `;
+            usersGrid.appendChild(myCard);
+
+
+            // --- LOAD AI USERS ---
+            const aiUsersData = {
+                "ai_riya": { 
+                    name: "Riya", 
+                    gender: "Female", 
+                    age: 25, 
+                    status: "online",
+                    description: "Friendly and motivating! Here to help you master the art of conversation.",
+                    label: "For Boys"
+                },
+                "ai_loki": { 
+                    name: "Loki", 
+                    gender: "Male", 
+                    age: 25, 
+                    status: "online",
+                    description: "Kind and supportive! Always here to boost your confidence and offer advice.",
+                    label: "For Girls"
+                }
+            };
+
+            for (const uid in aiUsersData) {
+                const user = aiUsersData[uid];
+                const card = document.createElement('div');
+                card.className = `user-card ${user.gender.toLowerCase()}`;
+                
+                // CHANGED: Dynamic button text based on status
+                const buttonText = user.status === 'online' ? 'Start Chat' : 'Leave a Message';
+
+                card.innerHTML = `
+                    <span class="card-label">${user.label}</span>
+                    <div class="user-name">
+                        ${user.name} <span class="ai-badge">AI</span>
+                    </div>
+                    <div class="user-details">Age: ${user.age}</div>
+                    <div class="user-details" style="font-style: italic; font-size: 12px; margin-top: 5px;">${user.description}</div>
+                    <div class="status-container ${user.status}">
+                        <div class="status-dot"></div>
+                        <span class="status-text">${user.status === 'online' ? 'Online' : 'Offline'}</span>
+                    </div>
+                    <button class="chat-btn" onclick="startChat('${uid}', '${user.gender}')">${buttonText}</button>
+                `;
+                usersGrid.appendChild(card);
+            }
+
+
+            // --- FETCH & DISPLAY ALL REGISTERED USERS ---
+            try {
+                const allUsersSnapshot = await get(ref(db, 'users'));
+                if (allUsersSnapshot.exists()) {
+                    const allUsers = allUsersSnapshot.val();
+                    for (const uid in allUsers) {
+                        if (uid === currentUser.uid) continue;
+
+                        const user = allUsers[uid];
+                        const userName = user.name || "Unknown User";
+                        const userGender = user.gender || "Male";
+                        const userAge = user.age || "N/A";
+                        const userStatus = user.status || "offline";
+
+                        const card = document.createElement('div');
+                        card.className = `user-card ${userGender.toLowerCase()}`;
+                        
+                        // CHANGED: Dynamic button text based on status
+                        const buttonText = userStatus === 'online' ? 'Start Chat' : 'Leave a Message';
+
+                        card.innerHTML = `
+                            <div class="user-name">${userName}</div>
+                            <div class="user-details">Age: ${userAge}</div>
+                            <div class="status-container ${userStatus}">
+                                <div class="status-dot"></div>
+                                <span class="status-text">${userStatus === 'online' ? 'Online' : 'Offline'}</span>
+                            </div>
+                            <button class="chat-btn" onclick="startChat('${uid}', '${userGender}')">${buttonText}</button>
+                        `;
+                        usersGrid.appendChild(card);
+                    }
+                }
+            } catch (error) {
+                console.error("Error fetching all users database collection:", error);
+            }
+        }
+
+        // --- NAVIGATION LOGIC ---
+        window.startChat = function(targetUid, gender) {
+            showLoader();
+            
+            if (targetUid === 'ai_riya') {
+                window.location.href = './Riya.html';
+            } else if (targetUid === 'ai_loki') {
+                window.location.href = './Loki.html';
+            } else {
+                window.location.href = `./dashboard.html?chatWith=${targetUid}&role=${gender}`;
+            }
+        };
+    </script>
+</body>
+</html>

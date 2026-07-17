@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Your AI Bestie</title>
+    <style>
+        /* --- General Styling --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #fce7f3; margin: 0; padding: 0; height: 100vh; color: #333; overflow: hidden; display: flex; justify-content: center; }
+        .chat-container { width: 100vw; height: 100vh; max-width: 600px; background: #ffffff; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .chat-header { background: #fbcfe8; padding: 15px 20px; text-align: center; border-bottom: 2px solid #f9a8d4; flex-shrink: 0; }
+        .chat-header h2 { margin: 0; color: #db2777; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .chat-header p { margin: 3px 0 0 0; font-size: 0.8rem; color: #be185d; }
+        .chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: #fafafa; }
+        .message { max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 0.9rem; line-height: 1.4; animation: fadeIn 0.3s ease-in-out; word-wrap: break-word; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .user-message { background-color: #ec4899; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .bot-message { background-color: #f3f4f6; color: #1f2937; align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid #e5e7eb; }
+        .bot-tip { font-size: 0.75rem; color: #db2777; background: #fce7f3; padding: 6px 10px; border-radius: 10px; margin-top: 5px; display: inline-block; border-left: 3px solid #db2777; }
+        .bot-mood { font-size: 0.7rem; color: #6b7280; margin-top: 3px; margin-bottom: 8px; text-transform: capitalize; }
+        .input-area { display: flex; padding: 10px 15px; background: #ffffff; border-top: 1px solid #f3f4f6; gap: 10px; align-items: center; flex-shrink: 0; }
+        .input-area input { flex: 1; height: 40px; padding: 0 15px; border: 1px solid #d1d5db; border-radius: 20px; font-size: 0.95rem; outline: none; transition: border 0.2s; box-sizing: border-box; }
+        .input-area input:focus { border-color: #f472b6; }
+        .input-area button { background-color: #ec4899; color: white; border: none; border-radius: 20px; height: 40px; padding: 0 20px; font-weight: bold; font-size: 0.9rem; cursor: pointer; transition: background 0.2s; flex-shrink: 0; box-sizing: border-box; }
+        .input-area button:hover { background-color: #db2777; }
+        ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <h2>✨ Your AI Bestie</h2>
+            <p>Always here to listen & help! 💕</p>
+        </div>
+        
+        <div class="chat-box" id="chatBox">
+            <div class="message bot-message">Hey buddy! How's your day going? you can ask me for joke. i do master in that </div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Type your message here..." autocomplete="off">
+            <button id="sendBtn">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const allJokes = [
+            "Exam hall is the only place where 2+2 becomes difficult.", "Teacher: “Why are you late?” Me: “Because of the board saying ‘School Ahead, Go Slow.’”", "My pen writes better during rough work than exams.", "I study more during power cuts than normal days.", "Homework and me are in toxic relationship.", "Before exam: “I know everything.” During exam: “Who am I?”", "Maths teacher: “Easy question.” Whole class: silent.", "My brain during exams works on airplane mode.", "Attendance is more important than knowledge nowadays.", "Last benchers know all school secrets.",
+            "My phone battery drops faster than my marks.", "Internet goes slow exactly when I’m winning a game.", "Passwords are like relatives — impossible to remember.", "I clean my phone screen more than my study table.", "Low battery gives more stress than exams.", "One notification can change whole mood.", "Phone storage always becomes full at wrong time.", "“Just 5 minutes on phone” becomes 5 hours.", "My charger is more loyal than some friends.", "Wi-Fi stops working when guests come home.",
+            "Indian parents can find mistakes faster than Google.", "Mom says “Do whatever you want” but it’s actually a trap.", "Dad becomes electrician, plumber, and engineer in one day.", "Relatives ask marks like they are interviewers.", "Indian moms can hear snack packets from another room.", "“Guests are coming” means cleaning starts immediately.", "Parents’ favorite line: “In our days…”", "Mom’s slipper has better aim than cricket players.", "Dad checking electricity bill feels like final boss fight.", "Every Indian home has one chair only for clothes.",
+            "Real friends roast you more than enemies.", "Best friends know your embarrassing stories very well.", "Friendship means sending memes instead of serious advice.", "One friend studies, whole group passes.", "Friends say “bro trust me” before doing dangerous things.", "Group projects have one worker and four motivational speakers.", "Friends remember your cringe moments forever.", "Good friends help you. Best friends laugh first.", "Every friend group has one unpaid comedian.", "“I’m outside your house” usually means they are still at home.",
+            "Maggi is every student’s emotional support food.", "Eating one chip quietly is impossible.", "Cold pizza at midnight tastes better somehow.", "Diet starts every Monday and ends every Tuesday.", "Samosa and chai solve many problems.", "Mom cooks full meal, but I still want snacks.", "Fridge checking is a daily routine even when nothing changes.", "“I’m not hungry” until someone orders food.", "Biryani can fix bad mood instantly.", "Paneer disappears first in every party.",
+            "Anime hair survives every fight better than the hero.", "Anime characters explain full plan during battle instead of fighting.", "One flashback = instant power boost.", "Villains wait politely while hero transforms.", "Anime moms have very low survival rate.", "Hero after one speech: “Friendship power activated.”", "In anime, shouting attack names increases damage.", "Side characters disappear faster than my motivation.", "Anime food looks better than real food.", "One small compliment and anime character blushes for 3 episodes.", "Every anime school has rooftop scenes.", "Anime students fight monsters but still panic about homework.", "Running late with bread in mouth = true anime starter pack.", "Hero gets beaten badly but still says “I can fight.”", "Anime villains always have tragic childhood stories.", "Glasses anime characters either genius or dangerous.", "Beach episode appears even during serious story.", "Anime characters can smell danger from 5 kilometers away.", "Training arc means suffering with background music.", "Anime logic: stronger scream = stronger attack.", "Main character starts weak but becomes world saver.", "Anime pets are smarter than humans sometimes.", "Nobody recognizes hero after tiny hairstyle change.", "Anime girls can defeat monsters but fear insects.", "One emotional speech can stop whole war.", "Anime friendships form after one fight.", "Characters explain powers to enemies for free.", "Anime heroes never know their own strength.", "“To be continued” appears at most painful moment.", "Anime tournaments have more drama than sports.", "Every anime teacher secretly strongest person.", "Anime characters survive explosions but fail exams.", "Tiny anime kid is somehow 500 years old.", "Power of friendship stronger than gym membership.", "Anime swords weigh more than motorcycles.", "Hero eats food for 10 people after battle.", "Anime crying scenes need full rain effect.", "Villains talk too much and lose.", "Anime fathers either missing or legendary.", "Characters scream for 2 minutes before one punch.", "Anime fans say “one episode only” and watch whole season.", "Watching anime at night becomes sunrise challenge.", "Subtitles disappear exactly during important scene.", "Anime openings are too good to skip.", "Every anime fan tried at least one attack pose secretly.", "“This anime will make you cry” is never a warning — it’s a threat.", "Anime characters recover from injuries faster than my phone battery.", "Hero gets stronger after remembering friends.", "Anime logic: bigger sword = bigger respect.", "Real pain is waiting one week for next episode.",
+            "Amma: “Phone ekkuva vadaku.” Also Amma: sends 25 WhatsApp videos daily.", "Telugu moms can identify your lie just by your face.", "“Nenu 5 mins lo vastanu” in Andhra timing means 30 minutes.", "Hostel biryani and real biryani are completely different species.", "Current pothene family motham balcony lo meeting start.", "Telugu dads while driving: “Na time lo roads better undevi.”", "Friend: “Bro small doubt.” That “small doubt” takes 2 hours.", "Online class lo camera off = peaceful life.", "Amma calling full name means danger level high.", "Telugu aunties know everyone’s marks before results come.", "“Tea tagutava?” means already tea ready ayipoyindi.", "Every Telugu family has one steel dabba full of random items.", "Relatives after seeing you: “Enta pedda ayipoyav!”", "Telugu weddings are half eating, half photos.", "One power cut and everyone suddenly becomes weather expert.", "“Naku sleep ravatledu” ani cheppi reels chustam.", "Telugu moms believe turmeric can solve everything.", "Dad sleeping in hall = nobody can change TV channel.", "Friends with bike suddenly become group taxi service.", "Exam mundu everyone becomes temple regular visitor.", "“I’m studying” usually means book open, phone in hand.", "Telugu boys haircut tarvata mirror mundu hero feel.", "“Light thisko” is official Telugu life advice.", "Family function ki vellaka escape avvadam impossible.", "Telugu friends roast chestaru but outsiders ni allow cheyaru.", "Rain start ayithe pakka someone says “bajji chestama?”", "Amma sleeping but snack packet sound ki immediate wake up.", "Telugu serials lo everyone cries for 3 business days.", "“Bro one game only” becomes full night gaming.", "Auto driver uncle shortcuts are scarier than roller coasters.", "Telugu dads and TV remote have emotional connection.", "Sunday cleaning ante only things shifting from one place to another.", "“Nenu diet lo unna” ani cheppi night biryani tintam.", "Every engineering student has one subject enemy.", "Telugu aunties ask marks before asking your name.", "Phone charging 1% lo kuda reels chudadam = confidence.", "“Tomorrow start chesta” is biggest lie.", "Hostel lo Maggi is survival kit.", "Telugu moms think fan speed 5 causes illness.", "Cinema tickets book cheyyadam kante IPL tickets easy anipistayi.", "One friend always says “Na daggara cash ledu.”", "Telugu weddings lo kids only wait for ice cream.", "“Neninka 2 mins” means person still bathing.", "Group study lo studying kanna gossip ekkuva.", "Telugu dads checking electricity bill = horror episode.", "Every colony has one uncle who knows all news.", "“Silent ga undu” annaru ante pakka laughing starts.", "Night 2 AM hunger hits differently.", "Bike wash chesina next day rain guaranteed.", "Telugu friend saying “trust me” is beginning of problem."
+        ];
+
+        let conversationHistory = [];
+        const chatBox = document.getElementById('chatBox');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        sendBtn.addEventListener('click', handleSend);
+        userInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') handleSend(); });
+
+        function handleSend() {
+            const messageText = userInput.value.trim();
+            if (!messageText) return;
+            addMessageToChat(messageText, 'user-message');
+            userInput.value = '';
+            conversationHistory.push({ role: "user", content: messageText });
+
+            // Add "Riya is typing..." indicator
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot-message';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerText = "Riya is typing...";
+            chatBox.appendChild(typingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            simulateBotResponse(messageText);
+        }
+
+        function simulateBotResponse(text) {
+            setTimeout(() => {
+                // Remove typing indicator
+                const indicator = document.getElementById('typingIndicator');
+                if (indicator) indicator.remove();
+
+                let mockOutput;
+                const textLower = text.toLowerCase();
+                
+                if (textLower.includes("joke") || textLower.includes("laugh") || textLower.includes("funny")) {
+                    mockOutput = { reply: allJokes[Math.floor(Math.random() * allJokes.length)], tip: "Laughter is the best medicine, bestie!", mood_detected: "humorous" };
+                } else if (textLower.includes("failed") || textLower.includes("exam")) {
+                    mockOutput = { reply: "That hurts 😭 But one exam is not the final boss battle of life. Learn what went wrong, fix it slowly, and next attempt give comeback arc energy.", tip: "Even the best players restart their levels.", mood_detected: "supportive" };
+                } else if (textLower.includes("confidence")) {
+                    mockOutput = { reply: "Confidence is basically acting calm while your brain is buffering inside. Just breathe!", tip: "Fake it 'til you make it actually works.", mood_detected: "playful" };
+                } else if (textLower.includes("hi") || textLower.includes("hello") || textLower.includes("hey")) {
+                    mockOutput = { reply: "Hiiii bestie! 💕 How's your day treating you so far?", tip: "Saying hi is the best way to start the day!", mood_detected: "friendly" };
+                } else {
+                    mockOutput = { reply: "I get that. Tell me more, I'm listening. 👂", tip: "Take it one step at a time.", mood_detected: "neutral" };
+                }
+                
+                conversationHistory.push({ role: "bot", content: mockOutput.reply });
+                renderBotResponse(mockOutput);
+            }, 1000); // Increased time slightly so you can see the typing effect
+        }
+
+        function renderBotResponse(botData) {
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = 'display: flex; flex-direction: column; align-items: flex-start;';
+            const replyDiv = document.createElement('div');
+            replyDiv.classList.add('message', 'bot-message');
+            replyDiv.innerText = botData.reply; 
+            wrapper.appendChild(replyDiv);
+            if (botData.tip) {
+                const tipDiv = document.createElement('div');
+                tipDiv.classList.add('bot-tip');
+                tipDiv.innerText = "💡 Tip: " + botData.tip;
+                wrapper.appendChild(tipDiv);
+            }
+            if (botData.mood_detected) {
+                const moodDiv = document.createElement('div');
+                moodDiv.classList.add('bot-mood');
+                moodDiv.innerText = "Detected mood: " + botData.mood_detected;
+                wrapper.appendChild(moodDiv);
+            }
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function addMessageToChat(text, className) {
+            const div = document.createElement('div');
+            div.classList.add('message', className);
+            div.innerText = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
